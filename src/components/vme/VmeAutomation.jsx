@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Cpu, Play, Pause, ExternalLink, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Cpu, Play, ExternalLink, Activity } from 'lucide-react';
 import { vmeApi } from '../../services/vmeApi';
 
 export default function VmeAutomation() {
@@ -10,45 +10,73 @@ export default function VmeAutomation() {
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Title */}
-      <div>
-        <h1 style={{ fontSize: '20px', fontWeight: '700', color: '#f8fafc', margin: 0 }}>Automation & n8n Workflows Observer</h1>
-        <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>Visibility and operational triggers for the 3 backend n8n engine workflows</p>
+    <>
+      <div className="vme-page-header">
+        <div>
+          <h1 className="vme-page-title">Automation &amp; n8n Workflow Observer</h1>
+          <p className="vme-page-subtitle">Visibility and operational triggers for backend n8n engine workflows</p>
+        </div>
+        <div className="vme-page-actions">
+          <button className="vme-btn vme-btn-secondary">
+            <ExternalLink size={13} />
+            Open n8n Editor
+          </button>
+        </div>
       </div>
 
-      {/* WORKFLOW CARDS GRID */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+      {/* Workflow Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
         {workflows.map(wf => (
-          <div key={wf.id} style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontWeight: '700', color: '#f8fafc', fontSize: '15px' }}>{wf.name}</div>
-              <span style={{ fontSize: '10px', fontWeight: '700', fontFamily: "'JetBrains Mono', monospace", padding: '2px 8px', borderRadius: '4px', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+          <div key={wf.id} className="glass-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <Cpu size={16} color="var(--status-active)" style={{ marginBottom: 8, opacity: 0.7 }} />
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3 }}>{wf.name}</div>
+              </div>
+              <span className={`vme-badge ${wf.status?.toLowerCase() === 'active' ? 'healthy' : 'warning'}`} style={{ flexShrink: 0, marginLeft: 8 }}>
+                <span className="vme-badge-dot" />
                 {wf.status}
               </span>
             </div>
 
-            <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>{wf.description}</div>
+            {/* Description */}
+            <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>{wf.description}</p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px', fontFamily: "'JetBrains Mono', monospace", color: '#64748b', backgroundColor: '#020617', border: '1px solid #1e293b', borderRadius: '6px', padding: '10px' }}>
-              <div>Trigger: <span style={{ color: '#38bdf8' }}>{wf.triggerType}</span></div>
-              <div>Success Rate: <span style={{ color: '#10b981' }}>{wf.successRate}%</span></div>
-              <div>Active Jobs: <span style={{ color: '#f8fafc' }}>{wf.activeJobsCount}</span></div>
-              <div>Last Run: <span style={{ color: '#94a3b8' }}>{wf.lastRunAt}</span></div>
-              <div>Actions: <span style={{ color: '#38bdf8' }}>{wf.connectedBackendAction}</span></div>
+            {/* Stats */}
+            <div className="vme-code-block" style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Trigger</span>
+                <span style={{ color: 'var(--status-active)' }}>{wf.triggerType}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Success Rate</span>
+                <span style={{ color: 'var(--status-healthy)', fontWeight: 700 }}>{wf.successRate}%</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Active Jobs</span>
+                <span style={{ color: 'var(--text-primary)' }}>{wf.activeJobsCount}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Last Run</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{wf.lastRunAt}</span>
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button style={{ flex: 1, padding: '6px', borderRadius: '4px', backgroundColor: '#1e293b', border: '1px solid #334155', color: '#38bdf8', fontSize: '11px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-                <Play size={12} /> Trigger Manual
+            {/* Actions */}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="vme-btn vme-btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
+                <Play size={11} />
+                Trigger Manual
               </button>
-              <button style={{ padding: '6px 10px', borderRadius: '4px', backgroundColor: '#020617', border: '1px solid #1e293b', color: '#64748b', fontSize: '11px', cursor: 'pointer' }}>
-                n8n Logs
+              <button className="vme-btn vme-btn-secondary" style={{ padding: '6px 12px' }}>
+                <Activity size={11} />
+                Logs
               </button>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

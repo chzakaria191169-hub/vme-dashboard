@@ -1,36 +1,84 @@
-import React from 'react';
-import { Settings, Lock, Shield, Key, Database, Terminal } from 'lucide-react';
+import React, { useState } from 'react';
+import { Settings, Lock, Shield, Key, Database, Terminal, Save } from 'lucide-react';
+
+const sections = [
+  {
+    icon: <Lock size={15} color="var(--status-error)" />,
+    title: 'AES-256 Secret Encryption Key',
+    desc: 'Master key used to encrypt all stored SMTP and IMAP password credentials.',
+    content: (
+      <div className="vme-input-wrap" style={{ maxWidth: 380 }}>
+        <Lock size={12} color="var(--text-muted)" />
+        <input
+          type="password"
+          readOnly
+          value="vme-secret-aes-key-prod-992182741"
+          className="vme-input"
+          style={{ fontFamily: 'var(--font-mono)', color: 'var(--status-error)', fontSize: 11 }}
+        />
+      </div>
+    )
+  },
+  {
+    icon: <Key size={15} color="var(--status-warning)" />,
+    title: 'Default Warmup Daily Target',
+    desc: 'Maximum daily emails sent per domain mailbox during active shifts.',
+    content: (
+      <div className="vme-input-wrap" style={{ maxWidth: 120 }}>
+        <input
+          type="number"
+          defaultValue={20}
+          className="vme-input"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}
+        />
+      </div>
+    )
+  },
+  {
+    icon: <Database size={15} color="var(--status-active)" />,
+    title: 'Database Connection Pool',
+    desc: 'PostgreSQL connection pool settings for the Prisma ORM layer.',
+    content: (
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-secondary)' }}>
+        <div>Pool Min: <span style={{ color: 'var(--text-primary)' }}>5</span></div>
+        <div style={{ marginTop: 4 }}>Pool Max: <span style={{ color: 'var(--text-primary)' }}>20</span></div>
+      </div>
+    )
+  },
+];
 
 export default function VmeSettings() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div>
-        <h1 style={{ fontSize: '20px', fontWeight: '700', color: '#f8fafc', margin: 0 }}>VME System Settings & Security Defaults</h1>
-        <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>Manage AES-256 encryption keys, rate limits, and API tokens</p>
-      </div>
-
-      <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <>
+      <div className="vme-page-header">
         <div>
-          <div style={{ fontSize: '14px', fontWeight: '700', color: '#f8fafc', marginBottom: '6px' }}>AES-256 Secret Encryption Key</div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Master key used to encrypt all stored SMTP and IMAP password credentials.</div>
-          <input
-            type="password"
-            readOnly
-            value="vme-secret-aes-key-prod-992182741"
-            style={{ width: '100%', maxWidth: '400px', backgroundColor: '#020617', border: '1px solid #1e293b', color: '#f43f5e', padding: '8px 12px', borderRadius: '6px', fontSize: '12px', fontFamily: "'JetBrains Mono', monospace" }}
-          />
+          <h1 className="vme-page-title">VME System Settings &amp; Security Defaults</h1>
+          <p className="vme-page-subtitle">Manage AES-256 encryption keys, rate limits, and API tokens</p>
         </div>
-
-        <div style={{ borderTop: '1px solid #1e293b', paddingTop: '20px' }}>
-          <div style={{ fontSize: '14px', fontWeight: '700', color: '#f8fafc', marginBottom: '6px' }}>Default Warmup Daily Target</div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Maximum daily emails sent per domain mailbox during active shifts.</div>
-          <input
-            type="number"
-            defaultValue={20}
-            style={{ width: '100%', maxWidth: '120px', backgroundColor: '#020617', border: '1px solid #1e293b', color: '#f8fafc', padding: '8px 12px', borderRadius: '6px', fontSize: '13px', fontFamily: "'JetBrains Mono', monospace" }}
-          />
+        <div className="vme-page-actions">
+          <button className="vme-btn vme-btn-primary">
+            <Save size={13} />
+            Save Changes
+          </button>
         </div>
       </div>
-    </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {sections.map((s, i) => (
+          <div key={i} className="vme-table-container">
+            <div className="vme-table-header">
+              <div className="vme-table-title">
+                {s.icon}
+                {s.title}
+              </div>
+            </div>
+            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>{s.desc}</p>
+              {s.content}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

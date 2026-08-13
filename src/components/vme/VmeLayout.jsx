@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard, Building, Mail, Globe, Flame, MessageSquare, GitBranch,
   Cpu, Activity, BarChart2, Radio, Server, ShieldCheck, Settings, Search,
-  Bell, ChevronDown, Clock, ShieldAlert, Terminal, Layers, RefreshCw, X
+  Bell, ChevronDown, Clock, Terminal, X, ChevronLeft, ChevronRight
 } from 'lucide-react';
 
 export default function VmeLayout({ activeTab, onSelectTab, children }) {
@@ -11,26 +11,42 @@ export default function VmeLayout({ activeTab, onSelectTab, children }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [utcTime, setUtcTime] = useState('');
+  const shellRef = useRef(null);
 
+  // UTC clock
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setUtcTime(now.toUTCString().replace('GMT', 'UTC'));
+      setUtcTime(now.toUTCString().slice(0, 25));
     };
     updateTime();
     const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
   }, []);
 
+  // Ctrl+K search palette
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handler = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearchOpen(prev => !prev);
+        setSearchOpen(p => !p);
       }
+      if (e.key === 'Escape') setSearchOpen(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // Cursor-reactive ambient light via CSS custom properties
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      document.documentElement.style.setProperty('--cursor-x', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--cursor-y', `${e.clientY}px`);
+    };
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
   const navGroups = [
@@ -42,11 +58,11 @@ export default function VmeLayout({ activeTab, onSelectTab, children }) {
       ]
     },
     {
-      title: 'INFRASTRUCTURE MANAGEMENT',
+      title: 'INFRASTRUCTURE',
       items: [
         { id: 'mailboxes', label: 'Mailboxes', icon: Mail, badge: '240' },
         { id: 'domains', label: 'Domains', icon: Globe, badge: '21' },
-        { id: 'warmup', label: 'Warmup Engine', icon: Flame, badge: 'Shift 2' }
+        { id: 'warmup', label: 'Warmup Engine', icon: Flame, badge: 'S2' }
       ]
     },
     {
@@ -59,7 +75,7 @@ export default function VmeLayout({ activeTab, onSelectTab, children }) {
     {
       title: 'OBSERVABILITY',
       items: [
-        { id: 'automation', label: 'Automation / n8n', icon: Cpu, badge: '3 WF' },
+        { id: 'automation', label: 'Automation / n8n', icon: Cpu, badge: '3WF' },
         { id: 'events', label: 'Event Log', icon: Activity, badge: 'Live' },
         { id: 'metrics', label: 'Metrics', icon: BarChart2 },
         { id: 'telemetry', label: 'Telemetry', icon: Radio }
@@ -76,211 +92,206 @@ export default function VmeLayout({ activeTab, onSelectTab, children }) {
   ];
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: '#020617', color: '#f8fafc', overflow: 'hidden', fontFamily: "'Inter', sans-serif" }}>
-      {/* LEFT SIDEBAR */}
-      <div style={{
-        width: sidebarCollapsed ? '72px' : '260px',
-        flexShrink: 0,
-        backgroundColor: '#0f172a',
-        borderRight: '1px solid #1e293b',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'width 0.2s ease',
-        zIndex: 20
-      }}>
-        {/* Brand Header */}
-        <div style={{ height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', borderBottom: '1px solid #1e293b' }}>
-          {!sidebarCollapsed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '6px', backgroundColor: '#1e293b', border: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Terminal size={18} color="#38bdf8" />
-              </div>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '700', letterSpacing: '0.05em', color: '#f8fafc' }}>VME CONTROL</div>
-                <div style={{ fontSize: '10px', color: '#38bdf8', fontFamily: "'JetBrains Mono', monospace" }}>[PROD-VPS-01]</div>
-              </div>
-            </div>
-          )}
-          <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '6px', borderRadius: '4px' }}
-          >
-            {sidebarCollapsed ? '»' : '«'}
-          </button>
-        </div>
+    <>
+      {/* ── Deep-Space Environment Layers ── */}
+      <div className="vme-environment" aria-hidden="true" />
+      <div className="vme-cursor-light" aria-hidden="true" />
+      <div className="vme-noise" aria-hidden="true" />
 
-        {/* Navigation List */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
-          {navGroups.map((group, gIdx) => (
-            <div key={gIdx} style={{ marginBottom: '16px' }}>
+      {/* ── Application Shell ── */}
+      <div className="vme-shell" ref={shellRef}>
+
+        {/* ════════════════════ SPATIAL SIDEBAR ════════════════════ */}
+        <aside className={`vme-sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
+
+          {/* Brand Header */}
+          <div className="vme-brand">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflow: 'hidden', flex: 1, minWidth: 0 }}>
+              <div className="vme-brand-logo" style={{ flexShrink: 0 }}>
+                <Terminal size={17} color="#7dd3fc" />
+              </div>
               {!sidebarCollapsed && (
-                <div style={{ fontSize: '10px', fontWeight: '700', color: '#475569', letterSpacing: '0.08em', padding: '4px 8px 6px', textTransform: 'uppercase' }}>
-                  {group.title}
+                <div className="vme-brand-text">
+                  <div className="vme-brand-name">VME CONTROL</div>
+                  <div className="vme-brand-instance">[PROD-VPS-01]</div>
                 </div>
               )}
-              {group.items.map(item => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => onSelectTab(item.id)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '8px 10px',
-                      marginBottom: '2px',
-                      borderRadius: '6px',
-                      border: '1px solid',
-                      borderColor: isActive ? 'rgba(56, 189, 248, 0.3)' : 'transparent',
-                      backgroundColor: isActive ? 'rgba(56, 189, 248, 0.1)' : 'transparent',
-                      color: isActive ? '#38bdf8' : '#94a3b8',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                      fontWeight: isActive ? '600' : '500',
-                      transition: 'all 0.15s ease',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <Icon size={16} color={isActive ? '#38bdf8' : '#64748b'} />
-                    {!sidebarCollapsed && <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.label}</span>}
-                    {!sidebarCollapsed && item.badge && (
-                      <span style={{
-                        fontSize: '10px',
-                        fontFamily: "'JetBrains Mono', monospace",
-                        padding: '1px 6px',
-                        borderRadius: '4px',
-                        backgroundColor: isActive ? 'rgba(56, 189, 248, 0.2)' : '#1e293b',
-                        color: isActive ? '#38bdf8' : '#64748b'
-                      }}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
             </div>
-          ))}
-        </div>
-
-        {/* Sidebar Footer Subsystem Health */}
-        {!sidebarCollapsed && (
-          <div style={{ padding: '12px 16px', borderTop: '1px solid #1e293b', backgroundColor: '#020617', fontSize: '11px', color: '#64748b', fontFamily: "'JetBrains Mono', monospace" }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <span>SMTP HEALTH</span>
-              <span style={{ color: '#10b981' }}>99.4%</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>IMAP HEALTH</span>
-              <span style={{ color: '#10b981' }}>98.9%</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* RIGHT MAIN VIEWPORT */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-        {/* TOP BAR */}
-        <div style={{
-          height: '64px',
-          backgroundColor: '#0f172a',
-          borderBottom: '1px solid #1e293b',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 24px',
-          flexShrink: 0,
-          zIndex: 10
-        }}>
-          {/* Left: Workspace Selector & Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', backgroundColor: '#020617', border: '1px solid #1e293b', fontSize: '13px', cursor: 'pointer' }}>
-              <Building size={14} color="#38bdf8" />
-              <span style={{ fontWeight: '600' }}>{workspace}</span>
-              <ChevronDown size={14} color="#64748b" />
-            </div>
-
             <button
-              onClick={() => setSearchOpen(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 14px',
-                borderRadius: '6px',
-                backgroundColor: '#020617',
-                border: '1px solid #1e293b',
-                color: '#64748b',
-                fontSize: '12px',
-                cursor: 'pointer'
-              }}
+              className="vme-collapse-btn"
+              onClick={() => setSidebarCollapsed(p => !p)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              style={{ flexShrink: 0 }}
             >
-              <Search size={14} />
-              <span>Search mailboxes, events, messages...</span>
-              <span style={{ fontSize: '10px', fontFamily: "'JetBrains Mono', monospace", backgroundColor: '#1e293b', padding: '2px 6px', borderRadius: '4px', color: '#94a3b8' }}>Ctrl+K</span>
+              {sidebarCollapsed
+                ? <ChevronRight size={14} />
+                : <ChevronLeft size={14} />}
             </button>
           </div>
 
-          {/* Right: Operational Controls & Status Indicators */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            {/* Shift Indicator */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontFamily: "'JetBrains Mono', monospace", padding: '4px 10px', borderRadius: '4px', backgroundColor: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.2)', color: '#38bdf8' }}>
-              <Clock size={12} />
-              <span>SHIFT 2: ACTIVE (08:00 - 16:00 UTC)</span>
-            </div>
-
-            {/* Live System Status */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#10b981', fontWeight: '500' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block', boxShadow: '0 0 8px #10b981' }} />
-              <span>SYSTEM 98.7%</span>
-            </div>
-
-            {/* Notifications */}
-            <div style={{ position: 'relative', cursor: 'pointer', padding: '6px', borderRadius: '6px', backgroundColor: '#020617', border: '1px solid #1e293b' }}>
-              <Bell size={16} color="#94a3b8" />
-              <span style={{ position: 'absolute', top: '4px', right: '4px', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#f43f5e' }} />
-            </div>
-
-            {/* Account Profile */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '8px', borderLeft: '1px solid #1e293b' }}>
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#38bdf8', color: '#020617', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '12px' }}>
-                V
+          {/* Navigation */}
+          <nav className="vme-nav" aria-label="Main navigation">
+            {navGroups.map((group, gi) => (
+              <div key={gi} className="vme-nav-group">
+                {!sidebarCollapsed && (
+                  <div className="vme-nav-group-label">{group.title}</div>
+                )}
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      className={`vme-nav-item${isActive ? ' active' : ''}`}
+                      onClick={() => onSelectTab(item.id)}
+                      title={sidebarCollapsed ? item.label : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <Icon size={15} style={{ flexShrink: 0, opacity: isActive ? 1 : 0.65 }} />
+                      {!sidebarCollapsed && (
+                        <>
+                          <span className="vme-nav-item-label">{item.label}</span>
+                          {item.badge && (
+                            <span className="vme-nav-badge">{item.badge}</span>
+                          )}
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-              <span style={{ fontSize: '13px', fontWeight: '600' }}>Admin</span>
-            </div>
-          </div>
-        </div>
+            ))}
+          </nav>
 
-        {/* VIEWPORT CONTENT */}
-        <div style={{ flex: 1, overflowY: 'auto', backgroundColor: '#020617', padding: '24px' }}>
-          {children}
+          {/* Footer: Subsystem Health */}
+          {!sidebarCollapsed && (
+            <div className="vme-sidebar-footer">
+              <div className="vme-sidebar-metric">
+                <span>SMTP</span>
+                <span className="vme-sidebar-metric-value">99.4%</span>
+              </div>
+              <div className="vme-sidebar-metric">
+                <span>IMAP</span>
+                <span className="vme-sidebar-metric-value">98.9%</span>
+              </div>
+              <div className="vme-sidebar-metric" style={{ marginTop: 6 }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)' }}>{utcTime}</span>
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* ════════════════════ RIGHT PANEL ════════════════════ */}
+        <div className="vme-main">
+
+          {/* ── Command Bridge Top Bar ── */}
+          <header className="vme-topbar">
+            {/* Left: Workspace + Search */}
+            <div className="vme-topbar-left">
+              {/* Workspace Selector */}
+              <div className="vme-workspace-selector" role="button" tabIndex={0}>
+                <Building size={13} color="var(--status-active)" />
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {workspace}
+                </span>
+                <ChevronDown size={12} color="var(--text-muted)" />
+              </div>
+
+              {/* Global Search */}
+              <button
+                className="vme-search-trigger"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Open command palette (Ctrl+K)"
+              >
+                <Search size={13} color="var(--text-muted)" />
+                <span>Search mailboxes, events, messages...</span>
+                <span className="vme-search-kbd">Ctrl+K</span>
+              </button>
+            </div>
+
+            {/* Right: Operational Status Indicators */}
+            <div className="vme-topbar-right">
+              {/* Shift Indicator */}
+              <div className="vme-indicator vme-indicator-shift">
+                <Clock size={11} />
+                <span>SHIFT 2 · 08:00–16:00 UTC</span>
+              </div>
+
+              {/* System Health */}
+              <div className="vme-indicator vme-indicator-healthy">
+                <span className="vme-pulse-dot" />
+                <span>SYSTEM 98.7%</span>
+              </div>
+
+              {/* Notifications */}
+              <button className="vme-notif-btn" aria-label="Notifications">
+                <Bell size={15} />
+                <span className="vme-notif-badge" aria-hidden="true" />
+              </button>
+
+              {/* Profile */}
+              <div className="vme-profile" role="button" tabIndex={0}>
+                <div className="vme-avatar">V</div>
+                <span className="vme-profile-name">Admin</span>
+              </div>
+            </div>
+          </header>
+
+          {/* ── Viewport ── */}
+          <main className="vme-viewport">
+            <div className="vme-page">
+              {children}
+            </div>
+          </main>
         </div>
       </div>
 
-      {/* SEARCH COMMAND PALETTE MODAL */}
+      {/* ════════════════════ COMMAND PALETTE ════════════════════ */}
       {searchOpen && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(2, 6, 23, 0.8)', zIndex: 100, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '100px' }}>
-          <div style={{ width: '600px', backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #1e293b' }}>
-              <Search size={18} color="#38bdf8" style={{ marginRight: '12px' }} />
+        <div
+          className="vme-palette-backdrop"
+          onClick={(e) => { if (e.target === e.currentTarget) setSearchOpen(false); }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+        >
+          <div className="vme-palette">
+            <div className="vme-palette-header">
+              <Search size={18} color="var(--status-active)" style={{ flexShrink: 0 }} />
               <input
+                className="vme-palette-input"
                 type="text"
                 autoFocus
-                placeholder="Type to search mailboxes, domains, messages, events..."
+                placeholder="Search mailboxes, domains, messages, events..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                style={{ flex: 1, background: 'none', border: 'none', color: '#f8fafc', outline: 'none', fontSize: '14px' }}
+                aria-label="Search query"
               />
-              <button onClick={() => setSearchOpen(false)} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}><X size={18} /></button>
+              <button
+                onClick={() => setSearchOpen(false)}
+                className="vme-drawer-close"
+                aria-label="Close"
+              >
+                <X size={15} />
+              </button>
             </div>
-            <div style={{ padding: '16px', fontSize: '12px', color: '#64748b', fontFamily: "'JetBrains Mono', monospace" }}>
-              Quick categories: Mailboxes (240) | Domains (21) | Messages (14.2k) | Events
+            <div className="vme-palette-body">
+              <span style={{ color: 'var(--status-active)' }}>Mailboxes</span>
+              {' '}(240){'  ·  '}
+              <span style={{ color: 'var(--status-active)' }}>Domains</span>
+              {' '}(21){'  ·  '}
+              <span style={{ color: 'var(--status-active)' }}>Messages</span>
+              {' '}(14.2k){'  ·  '}
+              <span style={{ color: 'var(--status-active)' }}>Events</span>
+              {searchQuery && (
+                <div style={{ marginTop: 12, color: 'var(--text-secondary)', fontSize: 12 }}>
+                  Searching for: <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{searchQuery}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

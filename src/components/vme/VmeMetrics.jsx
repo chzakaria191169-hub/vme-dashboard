@@ -1,75 +1,64 @@
 import React, { useState } from 'react';
-import { BarChart2, Calendar, Download, Layers, Globe, Mail } from 'lucide-react';
+import { BarChart2, Download, Layers, Globe, Mail } from 'lucide-react';
+
+const kpis = [
+  { label: 'Total Messages Processed', value: '428,190', cls: 'info', color: 'var(--text-primary)' },
+  { label: 'Inbox Placement Rate', value: '99.4%', cls: 'healthy', color: 'var(--status-healthy)' },
+  { label: 'Spam Rescue Success', value: '1,420', cls: 'active', color: 'var(--status-active)' },
+  { label: 'Bounce Rate', value: '0.38%', cls: 'error', color: 'var(--status-error)' },
+];
+
+const levels = [
+  { id: 'WORKSPACE', label: 'Workspace', icon: Layers },
+  { id: 'DOMAIN', label: 'Domain', icon: Globe },
+  { id: 'MAILBOX', label: 'Mailbox', icon: Mail },
+];
 
 export default function VmeMetrics() {
   const [level, setLevel] = useState('WORKSPACE');
   const [range, setRange] = useState('30d');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Title & Actions */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <>
+      <div className="vme-page-header">
         <div>
-          <h1 style={{ fontSize: '20px', fontWeight: '700', color: '#f8fafc', margin: 0 }}>Metrics & Derived Analytics</h1>
-          <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>3-level hierarchy analytics derived directly from the `EventLog` Source of Truth</p>
+          <h1 className="vme-page-title">Metrics &amp; Derived Analytics</h1>
+          <p className="vme-page-subtitle">3-level hierarchy analytics derived from the EventLog Source of Truth</p>
         </div>
-        <button style={{ padding: '8px 14px', borderRadius: '6px', backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f8fafc', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Download size={14} /> Export CSV / JSON Report
-        </button>
+        <div className="vme-page-actions">
+          <button className="vme-btn vme-btn-secondary">
+            <Download size={13} />
+            Export CSV / JSON
+          </button>
+        </div>
       </div>
 
-      {/* LEVEL & TIME RANGE CONTROLS */}
-      <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        {/* Level Tabs */}
-        <div style={{ display: 'flex', gap: '8px' }}>
-          {[
-            { id: 'WORKSPACE', label: 'Workspace Metrics', icon: Layers },
-            { id: 'DOMAIN', label: 'Domain Metrics', icon: Globe },
-            { id: 'MAILBOX', label: 'Mailbox Metrics', icon: Mail }
-          ].map(t => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setLevel(t.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: level === t.id ? '#38bdf8' : '#1e293b',
-                  backgroundColor: level === t.id ? 'rgba(56, 189, 248, 0.1)' : '#020617',
-                  color: level === t.id ? '#38bdf8' : '#64748b',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  cursor: 'pointer'
-                }}
-              >
-                <Icon size={14} /> {t.label}
-              </button>
-            );
-          })}
+      {/* Controls */}
+      <div className="vme-filter-bar">
+        <div className="vme-filter-group">
+          <div className="vme-tabs">
+            {levels.map(t => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  className={`vme-tab${level === t.id ? ' active' : ''}`}
+                  onClick={() => setLevel(t.id)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 5 }}
+                >
+                  <Icon size={12} />{t.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-
-        {/* Time Range Selector */}
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: 6 }}>
           {['7d', '30d', '90d', 'Custom'].map(r => (
             <button
               key={r}
+              className={`vme-tab${range === r ? ' active' : ''}`}
               onClick={() => setRange(r)}
-              style={{
-                padding: '4px 10px',
-                borderRadius: '4px',
-                border: '1px solid',
-                borderColor: range === r ? '#38bdf8' : '#1e293b',
-                backgroundColor: range === r ? '#1e293b' : '#020617',
-                color: range === r ? '#f8fafc' : '#64748b',
-                fontSize: '11px',
-                fontWeight: '600',
-                cursor: 'pointer'
-              }}
+              style={{ padding: '4px 10px', fontSize: 10.5 }}
             >
               {r}
             </button>
@@ -77,25 +66,36 @@ export default function VmeMetrics() {
         </div>
       </div>
 
-      {/* METRICS STATS CARDS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
-        <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '18px' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '700' }}>TOTAL MESSAGES PROCESSED</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#f8fafc', marginTop: '8px', fontFamily: "'JetBrains Mono', monospace" }}>428,190</div>
+      {/* KPI Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        {kpis.map((k, i) => (
+          <div key={i} className={`vme-kpi-card ${k.cls}`}>
+            <div className="vme-kpi-label">{k.label}</div>
+            <div className="vme-kpi-value mono" style={{ color: k.color }}>{k.value}</div>
+            <BarChart2 size={22} color={k.color} className="vme-kpi-icon" style={{ opacity: 0.2 }} />
+          </div>
+        ))}
+      </div>
+
+      {/* Empty chart placeholder */}
+      <div className="vme-table-container">
+        <div className="vme-table-header">
+          <div className="vme-table-title">
+            <BarChart2 size={14} color="var(--text-muted)" />
+            {level} Analytics — {range}
+          </div>
+          <span className="vme-badge active" style={{ fontSize: 9 }}>
+            <span className="vme-badge-dot" />{level} LEVEL
+          </span>
         </div>
-        <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '18px' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '700' }}>INBOX PLACEMENT RATE</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#10b981', marginTop: '8px', fontFamily: "'JetBrains Mono', monospace" }}>99.4%</div>
-        </div>
-        <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '18px' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '700' }}>SPAM RESCUE SUCCESS</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#38bdf8', marginTop: '8px', fontFamily: "'JetBrains Mono', monospace" }}>1,420</div>
-        </div>
-        <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '18px' }}>
-          <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '700' }}>BOUNCE RATE</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#f43f5e', marginTop: '8px', fontFamily: "'JetBrains Mono', monospace" }}>0.38%</div>
+        <div className="vme-empty-state" style={{ padding: '50px 20px' }}>
+          <BarChart2 size={32} color="var(--text-dim)" />
+          <div className="vme-empty-state-title">Analytics Chart</div>
+          <div className="vme-empty-state-desc">
+            {level} metrics for the last {range} will render here once the metrics aggregator pipeline emits data points.
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

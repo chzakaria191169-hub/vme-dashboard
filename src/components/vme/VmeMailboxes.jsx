@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Mail, Search, Filter, RefreshCw, Play, Pause, Shield, CheckCircle2,
-  AlertTriangle, AlertOctagon, ExternalLink, Zap, Eye, Lock, Key, Activity,
-  Database, Server
+  Mail, Search, RefreshCw, Zap, Lock, X, Filter
 } from 'lucide-react';
 import { vmeApi } from '../../services/vmeApi';
+
+function healthClass(h) {
+  if (!h) return 'neutral';
+  switch (h.toUpperCase()) {
+    case 'HEALTHY': return 'healthy';
+    case 'WARNING': return 'warning';
+    case 'ERROR': return 'error';
+    case 'PAUSED': return 'neutral';
+    default: return 'neutral';
+  }
+}
 
 export default function VmeMailboxes() {
   const [mailboxes, setMailboxes] = useState([]);
@@ -13,7 +22,7 @@ export default function VmeMailboxes() {
   const [providerFilter, setProviderFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedMailbox, setSelectedMailbox] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [drawerTab, setDrawerTab] = useState('overview');
   const [testingStatus, setTestingStatus] = useState(null);
 
   useEffect(() => {
@@ -21,7 +30,8 @@ export default function VmeMailboxes() {
   }, []);
 
   const filtered = mailboxes.filter(m => {
-    if (search && !m.email.toLowerCase().includes(search.toLowerCase()) && !m.displayName?.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !m.email.toLowerCase().includes(search.toLowerCase()) &&
+        !m.displayName?.toLowerCase().includes(search.toLowerCase())) return false;
     if (groupFilter !== 'ALL' && m.group !== groupFilter) return false;
     if (providerFilter !== 'ALL' && m.provider !== providerFilter) return false;
     if (statusFilter !== 'ALL' && m.healthState !== statusFilter) return false;
@@ -31,171 +41,133 @@ export default function VmeMailboxes() {
   const handleTestConnection = async (id, type) => {
     setTestingStatus(`Testing ${type}...`);
     const res = await vmeApi.testMailboxConnection(id, type);
-    setTestingStatus(`${type} Verified in ${res.latencyMs}ms ✅`);
+    setTestingStatus(`${type} verified in ${res.latencyMs}ms ✓`);
     setTimeout(() => setTestingStatus(null), 3000);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* TITLE & ACTIONS BAR */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <>
+      {/* Page Header */}
+      <div className="vme-page-header">
         <div>
-          <h1 style={{ fontSize: '20px', fontWeight: '700', color: '#f8fafc', margin: 0 }}>Mailbox Infrastructure Management</h1>
-          <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>Monitor, test, and control active mailboxes and credentials</p>
+          <h1 className="vme-page-title">Mailbox Infrastructure Management</h1>
+          <p className="vme-page-subtitle">Monitor, test, and control active mailboxes and credentials</p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '6px', backgroundColor: '#38bdf8', color: '#020617', fontSize: '12px', fontWeight: '700', border: 'none', cursor: 'pointer' }}>
-            + Add Mailbox / Batch Import
+        <div className="vme-page-actions">
+          <button className="vme-btn vme-btn-primary">
+            <Mail size={13} />
+            Add Mailbox / Batch Import
           </button>
         </div>
       </div>
 
-      {/* FILTER & SEARCH CONTROL BAR */}
-      <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-        {/* Search */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#020617', border: '1px solid #1e293b', borderRadius: '6px', padding: '6px 12px', width: '280px' }}>
-          <Search size={14} color="#64748b" />
-          <input
-            type="text"
-            placeholder="Search email or display name..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ background: 'none', border: 'none', color: '#f8fafc', outline: 'none', fontSize: '12px', width: '100%' }}
-          />
-        </div>
-
-        {/* Filters */}
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {/* Group Filter */}
-          <select
-            value={groupFilter}
-            onChange={e => setGroupFilter(e.target.value)}
-            style={{ backgroundColor: '#020617', border: '1px solid #1e293b', color: '#94a3b8', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', outline: 'none' }}
-          >
+      {/* Filter & Search Bar */}
+      <div className="vme-filter-bar">
+        <div className="vme-filter-group">
+          <div className="vme-input-wrap" style={{ width: 260 }}>
+            <Search size={13} color="var(--text-muted)" />
+            <input
+              type="text"
+              placeholder="Search email or display name..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="vme-input"
+            />
+          </div>
+          <Filter size={13} color="var(--text-muted)" />
+          <select className="vme-select" value={groupFilter} onChange={e => setGroupFilter(e.target.value)}>
             <option value="ALL">All Groups / Shifts</option>
             <option value="PERMANENT_ANCHOR_247">Anchor 24/7 Pool</option>
-            <option value="SHIFT_1">Shift 1 (00:00 - 08:00)</option>
-            <option value="SHIFT_2">Shift 2 (08:00 - 16:00)</option>
-            <option value="SHIFT_3">Shift 3 (16:00 - 24:00)</option>
+            <option value="SHIFT_1">Shift 1 (00:00–08:00)</option>
+            <option value="SHIFT_2">Shift 2 (08:00–16:00)</option>
+            <option value="SHIFT_3">Shift 3 (16:00–24:00)</option>
           </select>
-
-          {/* Provider Filter */}
-          <select
-            value={providerFilter}
-            onChange={e => setProviderFilter(e.target.value)}
-            style={{ backgroundColor: '#020617', border: '1px solid #1e293b', color: '#94a3b8', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', outline: 'none' }}
-          >
+          <select className="vme-select" value={providerFilter} onChange={e => setProviderFilter(e.target.value)}>
             <option value="ALL">All Providers</option>
             <option value="GMAIL">Gmail</option>
             <option value="OUTLOOK">Outlook</option>
             <option value="ZOHO">Zoho</option>
             <option value="CUSTOM_SMTP_IMAP">Custom SMTP/IMAP</option>
           </select>
-
-          {/* Status Filter */}
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            style={{ backgroundColor: '#020617', border: '1px solid #1e293b', color: '#94a3b8', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', outline: 'none' }}
-          >
+          <select className="vme-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="ALL">All Statuses</option>
-            <option value="HEALTHY">Healthy 🟢</option>
-            <option value="WARNING">Warning 🟡</option>
-            <option value="ERROR">Error 🔴</option>
-            <option value="PAUSED">Paused ⚪</option>
+            <option value="HEALTHY">Healthy</option>
+            <option value="WARNING">Warning</option>
+            <option value="ERROR">Error</option>
+            <option value="PAUSED">Paused</option>
           </select>
         </div>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-muted)' }}>
+          {filtered.length} / {mailboxes.length} mailboxes
+        </span>
       </div>
 
-      {/* HIGH-DENSITY OPERATIONAL MAILBOX TABLE */}
-      <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+      {/* Mailbox Table */}
+      <div className="vme-table-container">
+        <div className="vme-table-header">
+          <div className="vme-table-title">
+            <Mail size={14} color="var(--text-muted)" />
+            Active Mailbox Registry
+          </div>
+        </div>
+        <table className="vme-table">
           <thead>
-            <tr style={{ backgroundColor: '#020617', borderBottom: '1px solid #1e293b', color: '#64748b', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace" }}>
-              <th style={{ padding: '12px 16px' }}>Status</th>
-              <th style={{ padding: '12px 16px' }}>Mailbox Email</th>
-              <th style={{ padding: '12px 16px' }}>Group / Shift</th>
-              <th style={{ padding: '12px 16px' }}>SMTP</th>
-              <th style={{ padding: '12px 16px' }}>IMAP</th>
-              <th style={{ padding: '12px 16px' }}>Daily Sent / Limit</th>
-              <th style={{ padding: '12px 16px' }}>Health Score</th>
-              <th style={{ padding: '12px 16px' }}>Last Sync</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+            <tr>
+              <th>Status</th>
+              <th>Mailbox Email</th>
+              <th>Group / Shift</th>
+              <th>SMTP</th>
+              <th>IMAP</th>
+              <th>Daily Sent / Limit</th>
+              <th>Health Score</th>
+              <th>Last Sync</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map(mbx => {
-              const isHealthy = mbx.healthState === 'HEALTHY';
-              const isWarning = mbx.healthState === 'WARNING';
-              const isError = mbx.healthState === 'ERROR';
-
-              let statusColor = '#10b981';
-              if (isWarning) statusColor = '#f59e0b';
-              if (isError) statusColor = '#f43f5e';
-              if (mbx.healthState === 'PAUSED') statusColor = '#64748b';
-
+              const cls = healthClass(mbx.healthState);
+              const hScore = mbx.healthScore || 0;
+              const scoreColor = hScore > 80 ? 'var(--status-healthy)' :
+                hScore > 50 ? 'var(--status-warning)' : 'var(--status-error)';
               return (
-                <tr
-                  key={mbx.id}
-                  onClick={() => setSelectedMailbox(mbx)}
-                  style={{ borderBottom: '1px solid #1e293b', cursor: 'pointer', backgroundColor: 'transparent', transition: 'background-color 0.15s ease' }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = '#1e293b'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-                >
-                  {/* Status Dot */}
-                  <td style={{ padding: '14px 16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', fontSize: '11px', color: statusColor, fontFamily: "'JetBrains Mono', monospace" }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: statusColor }} />
+                <tr key={mbx.id} className="clickable" onClick={() => { setSelectedMailbox(mbx); setDrawerTab('overview'); }}>
+                  <td>
+                    <span className={`vme-badge ${cls}`}>
+                      <span className="vme-badge-dot" />
                       {mbx.healthState}
-                    </div>
-                  </td>
-
-                  {/* Email & Name */}
-                  <td style={{ padding: '14px 16px' }}>
-                    <div style={{ fontWeight: '600', color: '#f8fafc' }}>{mbx.email}</div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>{mbx.displayName || mbx.provider}</div>
-                  </td>
-
-                  {/* Group */}
-                  <td style={{ padding: '14px 16px', fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', color: '#94a3b8' }}>
-                    {mbx.group}
-                  </td>
-
-                  {/* SMTP Status */}
-                  <td style={{ padding: '14px 16px' }}>
-                    <span style={{ fontSize: '11px', fontFamily: "'JetBrains Mono', monospace", color: mbx.smtpConnected ? '#10b981' : '#f43f5e' }}>
-                      {mbx.smtpConnected ? `🟢 ${mbx.smtpPort}` : '🔴 Auth'}
                     </span>
                   </td>
-
-                  {/* IMAP Status */}
-                  <td style={{ padding: '14px 16px' }}>
-                    <span style={{ fontSize: '11px', fontFamily: "'JetBrains Mono', monospace", color: mbx.imapConnected ? '#10b981' : '#f43f5e' }}>
-                      {mbx.imapConnected ? `🟢 ${mbx.imapPort}` : '🔴 Offline'}
+                  <td>
+                    <div className="text-primary" style={{ fontWeight: 600 }}>{mbx.email}</div>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>{mbx.displayName || mbx.provider}</div>
+                  </td>
+                  <td className="mono">{mbx.group}</td>
+                  <td>
+                    <span className="mono" style={{ color: mbx.smtpConnected ? 'var(--status-healthy)' : 'var(--status-error)', fontSize: 11 }}>
+                      {mbx.smtpConnected ? `● :${mbx.smtpPort}` : '● auth fail'}
                     </span>
                   </td>
-
-                  {/* Daily Sent / Limit */}
-                  <td style={{ padding: '14px 16px', fontFamily: "'JetBrains Mono', monospace" }}>
-                    <span style={{ color: '#f8fafc', fontWeight: '600' }}>{mbx.currentDaySent}</span>
-                    <span style={{ color: '#64748b' }}> / {mbx.dailyMaxLimit}</span>
+                  <td>
+                    <span className="mono" style={{ color: mbx.imapConnected ? 'var(--status-healthy)' : 'var(--status-error)', fontSize: 11 }}>
+                      {mbx.imapConnected ? `● :${mbx.imapPort}` : '● offline'}
+                    </span>
                   </td>
-
-                  {/* Health Score */}
-                  <td style={{ padding: '14px 16px', fontFamily: "'JetBrains Mono', monospace", fontWeight: '700', color: mbx.healthScore > 80 ? '#10b981' : mbx.healthScore > 50 ? '#f59e0b' : '#f43f5e' }}>
-                    {mbx.healthScore.toFixed(1)}%
+                  <td className="mono">
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{mbx.currentDaySent}</span>
+                    <span style={{ color: 'var(--text-muted)' }}> / {mbx.dailyMaxLimit}</span>
                   </td>
-
-                  {/* Last Sync */}
-                  <td style={{ padding: '14px 16px', fontSize: '11px', color: '#64748b', fontFamily: "'JetBrains Mono', monospace" }}>
-                    {mbx.lastSyncAt ? new Date(mbx.lastSyncAt).toLocaleTimeString() : 'Never'}
+                  <td className="mono" style={{ color: scoreColor, fontWeight: 700 }}>
+                    {hScore.toFixed(1)}%
                   </td>
-
-                  {/* Actions */}
-                  <td style={{ padding: '14px 16px', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
+                  <td className="mono" style={{ fontSize: 10.5 }}>
+                    {mbx.lastSyncAt ? new Date(mbx.lastSyncAt).toLocaleTimeString() : '—'}
+                  </td>
+                  <td style={{ textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                     <button
-                      onClick={() => setSelectedMailbox(mbx)}
-                      style={{ padding: '4px 10px', borderRadius: '4px', backgroundColor: '#1e293b', border: '1px solid #334155', color: '#38bdf8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}
+                      className="vme-btn vme-btn-secondary"
+                      style={{ padding: '4px 10px', fontSize: 11 }}
+                      onClick={() => { setSelectedMailbox(mbx); setDrawerTab('overview'); }}
                     >
                       Inspect
                     </button>
@@ -207,56 +179,60 @@ export default function VmeMailboxes() {
         </table>
       </div>
 
-      {/* DEEP MAILBOX INSPECTOR DRAWER / MODAL */}
+      {/* Mailbox Inspector Drawer */}
       {selectedMailbox && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(2,6,23,0.8)', zIndex: 100, display: 'flex', justifyContent: 'flex-end' }}>
-          <div style={{ width: '640px', backgroundColor: '#0f172a', borderLeft: '1px solid #1e293b', display: 'flex', flexDirection: 'column', height: '100%' }}>
-            {/* Drawer Header */}
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <>
+          <div className="vme-drawer-backdrop" onClick={() => setSelectedMailbox(null)} />
+          <div className="vme-drawer" style={{ width: 620 }}>
+            <div className="vme-drawer-header">
               <div>
-                <div style={{ fontSize: '18px', fontWeight: '700', color: '#f8fafc' }}>{selectedMailbox.email}</div>
-                <div style={{ fontSize: '12px', color: '#64748b', fontFamily: "'JetBrains Mono', monospace" }}>
-                  ID: {selectedMailbox.id} | Group: {selectedMailbox.group}
+                <div className="vme-drawer-title">{selectedMailbox.email}</div>
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginTop: 4 }}>
+                  ID: {selectedMailbox.id} · Group: {selectedMailbox.group}
                 </div>
               </div>
-              <button onClick={() => setSelectedMailbox(null)} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '20px' }}>✕</button>
+              <button className="vme-drawer-close" onClick={() => setSelectedMailbox(null)}>
+                <X size={15} />
+              </button>
             </div>
 
-            {/* Quick Action Trigger Toolbar */}
-            <div style={{ padding: '12px 24px', backgroundColor: '#020617', borderBottom: '1px solid #1e293b', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button onClick={() => handleTestConnection(selectedMailbox.id, 'SMTP')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '4px', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', color: '#10b981', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>
-                <Zap size={12} /> Test SMTP
+            {/* Quick Actions */}
+            <div style={{ padding: '10px 22px', borderBottom: '1px solid var(--edge-subtle)', background: 'rgba(0,0,0,0.1)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="vme-btn vme-btn-success" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => handleTestConnection(selectedMailbox.id, 'SMTP')}>
+                <Zap size={11} /> Test SMTP
               </button>
-              <button onClick={() => handleTestConnection(selectedMailbox.id, 'IMAP')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '4px', backgroundColor: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.2)', color: '#38bdf8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>
-                <RefreshCw size={12} /> Test IMAP
+              <button className="vme-btn vme-btn-primary" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => handleTestConnection(selectedMailbox.id, 'IMAP')}>
+                <RefreshCw size={11} /> Test IMAP
               </button>
-              <button style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '4px', backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f8fafc', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>
+              <button className="vme-btn vme-btn-secondary" style={{ padding: '5px 12px', fontSize: 11 }}>
                 Sync Mailbox
               </button>
             </div>
 
             {testingStatus && (
-              <div style={{ padding: '8px 24px', backgroundColor: 'rgba(56,189,248,0.1)', color: '#38bdf8', fontSize: '11px', fontFamily: "'JetBrains Mono', monospace" }}>
+              <div style={{ padding: '8px 22px', background: 'var(--status-active-bg)', borderBottom: '1px solid var(--status-active-border)', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--status-active)' }}>
                 {testingStatus}
               </div>
             )}
 
-            {/* Tab Navigation */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #1e293b', padding: '0 24px', backgroundColor: '#0f172a' }}>
+            {/* Drawer Tabs */}
+            <div style={{ display: 'flex', borderBottom: '1px solid var(--edge-subtle)', padding: '0 22px', background: 'rgba(0,0,0,0.08)' }}>
               {['overview', 'activity', 'messages', 'warmup', 'events', 'metrics'].map(tab => (
                 <button
                   key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => setDrawerTab(tab)}
                   style={{
-                    padding: '12px 16px',
+                    padding: '10px 14px',
                     border: 'none',
-                    borderBottom: activeTab === tab ? '2px solid #38bdf8' : '2px solid transparent',
-                    backgroundColor: 'transparent',
-                    color: activeTab === tab ? '#38bdf8' : '#64748b',
-                    fontSize: '12px',
-                    fontWeight: activeTab === tab ? '700' : '500',
+                    borderBottom: `2px solid ${drawerTab === tab ? 'var(--status-active)' : 'transparent'}`,
+                    background: 'transparent',
+                    color: drawerTab === tab ? 'var(--status-active)' : 'var(--text-muted)',
+                    fontSize: 11.5,
+                    fontWeight: drawerTab === tab ? 700 : 500,
                     cursor: 'pointer',
-                    textTransform: 'capitalize'
+                    fontFamily: 'var(--font-ui)',
+                    textTransform: 'capitalize',
+                    transition: 'all 0.15s ease'
                   }}
                 >
                   {tab}
@@ -264,56 +240,53 @@ export default function VmeMailboxes() {
               ))}
             </div>
 
-            {/* Tab Contents */}
-            <div style={{ flex: 1, padding: '24px', overflowY: 'auto', backgroundColor: '#020617' }}>
-              {activeTab === 'overview' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {/* Credentials & Protocols (Secrets Masked) */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '16px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Lock size={14} color="#38bdf8" /> CREDENTIALS & PROTOCOL SECURITY (SECRETS MASKED)
+            {/* Tab Body */}
+            <div className="vme-drawer-body">
+              {drawerTab === 'overview' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {/* Credentials */}
+                  <div className="glass-panel" style={{ padding: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 14 }}>
+                      <Lock size={13} color="var(--status-active)" />
+                      <span className="vme-section-label" style={{ flex: 1 }}>Credentials &amp; Protocol Security (Masked)</span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '12px', fontFamily: "'JetBrains Mono', monospace" }}>
-                      <div>
-                        <div style={{ color: '#64748b' }}>SMTP Host / Port</div>
-                        <div style={{ color: '#f8fafc', fontWeight: '600' }}>{selectedMailbox.smtpHost}:{selectedMailbox.smtpPort}</div>
-                      </div>
-                      <div>
-                        <div style={{ color: '#64748b' }}>IMAP Host / Port</div>
-                        <div style={{ color: '#f8fafc', fontWeight: '600' }}>{selectedMailbox.imapHost}:{selectedMailbox.imapPort}</div>
-                      </div>
-                      <div>
-                        <div style={{ color: '#64748b' }}>SMTP Password</div>
-                        <div style={{ color: '#f43f5e' }}>•••••••••••••••• (AES-256 Encrypted)</div>
-                      </div>
-                      <div>
-                        <div style={{ color: '#64748b' }}>IMAP Password</div>
-                        <div style={{ color: '#f43f5e' }}>•••••••••••••••• (AES-256 Encrypted)</div>
-                      </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                      {[
+                        { label: 'SMTP Host / Port', value: `${selectedMailbox.smtpHost}:${selectedMailbox.smtpPort}` },
+                        { label: 'IMAP Host / Port', value: `${selectedMailbox.imapHost}:${selectedMailbox.imapPort}` },
+                        { label: 'SMTP Password', value: '•••••••••••••••• AES-256', masked: true },
+                        { label: 'IMAP Password', value: '•••••••••••••••• AES-256', masked: true },
+                      ].map((row, i) => (
+                        <div key={i} style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 6, padding: '10px 12px', border: '1px solid var(--edge-subtle)' }}>
+                          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', marginBottom: 5, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>{row.label}</div>
+                          <div className={row.masked ? 'vme-secret' : 'mono'} style={{ fontSize: 11.5, color: row.masked ? 'var(--status-error)' : 'var(--text-primary)', fontWeight: 600 }}>{row.value}</div>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Daily Limits Adjustment */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '8px', padding: '16px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '8px' }}>
-                      DAILY VOLUME TARGET & LIMITS
+                  {/* Daily Volume */}
+                  <div className="glass-panel" style={{ padding: 16 }}>
+                    <div className="vme-section-label" style={{ marginBottom: 12 }}>Daily Volume &amp; Limits</div>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 10 }}>
+                      {selectedMailbox.currentDaySent}
+                      <span style={{ fontSize: 14, color: 'var(--text-muted)', fontWeight: 400 }}> / {selectedMailbox.dailyMaxLimit} sent today</span>
                     </div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#f8fafc', fontFamily: "'JetBrains Mono', monospace" }}>
-                      {selectedMailbox.currentDaySent} / {selectedMailbox.dailyMaxLimit} emails sent today
+                    <div className="vme-gauge-bar-track">
+                      <div className="vme-gauge-bar-fill healthy" style={{ width: `${((selectedMailbox.currentDaySent / selectedMailbox.dailyMaxLimit) * 100).toFixed(0)}%` }} />
                     </div>
                   </div>
                 </div>
               )}
-
-              {activeTab !== 'overview' && (
-                <div style={{ color: '#64748b', fontFamily: "'JetBrains Mono', monospace", fontSize: '12px' }}>
-                  Displaying {activeTab} data stream for {selectedMailbox.email}...
+              {drawerTab !== 'overview' && (
+                <div style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '20px 0' }}>
+                  Loading {drawerTab} stream for <span style={{ color: 'var(--text-primary)' }}>{selectedMailbox.email}</span>...
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </>
       )}
-    </div>
+    </>
   );
 }
