@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -7,10 +7,44 @@
 }
 
 :root {
-  --bg-void: #04040f;
-  --bg-deep: #070715;
-  --bg-card: rgba(255, 255, 255, 0.028);
-  --bg-card-hover: rgba(255, 255, 255, 0.05);
+  /* VME 2D Enterprise SaaS Design Tokens */
+  --vme-bg-dark: #020617;
+  --vme-bg-surface: #0f172a;
+  --vme-bg-card: #0f172a;
+  --vme-border: #1e293b;
+  --vme-border-light: #334155;
+  
+  --vme-text-primary: #f8fafc;
+  --vme-text-secondary: #94a3b8;
+  --vme-text-muted: #64748b;
+  
+  --vme-emerald: #10b981;
+  --vme-emerald-bg: rgba(16, 185, 129, 0.1);
+  --vme-emerald-border: rgba(16, 185, 129, 0.2);
+  
+  --vme-amber: #f59e0b;
+  --vme-amber-bg: rgba(245, 158, 11, 0.1);
+  --vme-amber-border: rgba(245, 158, 11, 0.2);
+  
+  --vme-rose: #f43f5e;
+  --vme-rose-bg: rgba(244, 63, 94, 0.1);
+  --vme-rose-border: rgba(244, 63, 94, 0.2);
+  
+  --vme-sky: #38bdf8;
+  --vme-sky-bg: rgba(56, 189, 248, 0.1);
+  --vme-sky-border: rgba(56, 189, 248, 0.2);
+  
+  --vme-slate: #94a3b8;
+  --vme-slate-bg: #1e293b;
+  --vme-slate-border: #334155;
+
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+  
+  --bg-void: #020617;
+  --bg-deep: #0f172a;
+  --bg-card: #0f172a;
+  --bg-card-hover: #1e293b;
 
   --purple: #8B5CF6;
   --purple-bright: #A78BFA;
@@ -31,14 +65,14 @@
   --red: #EF4444;
   --red-dim: rgba(239, 68, 68, 0.12);
 
-  --border: rgba(255, 255, 255, 0.06);
-  --border-bright: rgba(255, 255, 255, 0.12);
+  --border: #1e293b;
+  --border-bright: #334155;
 
   --text-1: #F8FAFC;
   --text-2: #94A3B8;
-  --text-3: #475569;
+  --text-3: #64748b;
 
-  --font-display: 'Space Grotesk', sans-serif;
+  --font-display: 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
 }
 
